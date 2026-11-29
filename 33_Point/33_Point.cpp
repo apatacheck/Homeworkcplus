@@ -1,62 +1,60 @@
 #include <iostream>
 #include <vector>
-#include <algorithm>
+#include <utility>   // std::pair
+#include <algorithm> // remove_if, count_if, min_element, copy_if, stable_sort, for_each
+#include <iterator>  // std::back_inserter
 #include <windows.h>
 
 using namespace std;
+using Point = pair<int, int>; // first = x, second = y
 
-struct Point {
-    int x, y;
-};
-
-int dist_sq(Point p) {
-    return p.x * p.x + p.y * p.y;
+long long dist_sq(const Point& p) {
+    return 1LL * p.first * p.first + 1LL * p.second * p.second;
 }
 
+// Вывод через std::for_each
 void print_points(const vector<Point>& pts) {
-    for (Point p : pts) {
-        cout << "(" << p.x << "; " << p.y << ") ";
-    }
+    for_each(pts.begin(), pts.end(), [](const Point& p) {
+        cout << "(" << p.first << "; " << p.second << ") ";
+    });
     cout << "\n";
 }
 
-// а) Удалить все точки из IV четверти (x > 0 и y < 0)
+// а) Удалить все точки из IV четверти (x > 0 и y < 0) — std::remove_if + erase
 void remove_fourth_quadrant(vector<Point>& pts) {
-    auto new_end = remove_if(pts.begin(), pts.end(), [](Point p) {
-        return p.x > 0 && p.y < 0;
+    auto new_end = remove_if(pts.begin(), pts.end(), [](const Point& p) {
+        return p.first > 0 && p.second < 0;
     });
     pts.erase(new_end, pts.end());
 }
 
-// б) Подсчитать количество точек на прямой y = x
+// б) Подсчитать количество точек на прямой y = x — std::count_if
 int count_on_diagonal(const vector<Point>& pts) {
-    return count_if(pts.begin(), pts.end(), [](Point p) {
-        return p.x == p.y;
+    return count_if(pts.begin(), pts.end(), [](const Point& p) {
+        return p.first == p.second;
     });
 }
 
-// в) Найти все наименее удалённые от (0, 0) точки
+// в) Найти все наименее удалённые от (0, 0) точки — std::min_element + std::copy_if
 vector<Point> find_closest_points(const vector<Point>& pts) {
     vector<Point> res;
     if (pts.empty()) return res;
 
-    auto min_it = min_element(pts.begin(), pts.end(), [](Point a, Point b) {
+    auto min_it = min_element(pts.begin(), pts.end(), [](const Point& a, const Point& b) {
         return dist_sq(a) < dist_sq(b);
     });
-    int min_d = dist_sq(*min_it);
+    long long min_d = dist_sq(*min_it);
 
-    for (Point p : pts) {
-        if (dist_sq(p) == min_d) {
-            res.push_back(p);
-        }
-    }
+    copy_if(pts.begin(), pts.end(), back_inserter(res), [min_d](const Point& p) {
+        return dist_sq(p) == min_d;
+    });
     return res;
 }
 
-// г) Расположить в порядке убывания x, не меняя порядок точек с одинаковым x
+// г) Расположить в порядке убывания x, не меняя порядок точек с одинаковым x — std::stable_sort
 void sort_by_x_desc(vector<Point>& pts) {
-    stable_sort(pts.begin(), pts.end(), [](Point a, Point b) {
-        return a.x > b.x;
+    stable_sort(pts.begin(), pts.end(), [](const Point& a, const Point& b) {
+        return a.first > b.first;
     });
 }
 
